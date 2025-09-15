@@ -1,0 +1,1 @@
+First run `python cis.py` to generate integrals and trial state data using PySCF. Then run `python afqmc_hf.py` and `python afqmc_cis.py` to perform AFQMC calculations for the ground state and the singlet excited state, respectively.

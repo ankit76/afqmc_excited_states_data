@@ -1,0 +1,92 @@
+2025-08-02 22:14:29.003203: W external/xla/xla/service/gpu/nvptx_compiler.cc:836] The NVIDIA driver's CUDA version is 12.4 which is older than the PTX compiler version (12.6.68). Because the driver is older than the PTX compiler version, XLA is disabling parallel compilation, which may slow down compilation. You should update your NVIDIA driver or use the NVIDIA-provided CUDA forward compatibility packages.
+# Hostname: gpua077.delta.ncsa.illinois.edu
+# System Type: Linux
+# Machine Type: x86_64
+# Processor: x86_64
+# Using GPU.
+# System: Linux
+# Node Name: gpua077.delta.ncsa.illinois.edu
+# Release: 4.18.0-477.95.1.el8_8.x86_64
+# Version: #1 SMP Fri Apr 11 09:50:48 EDT 2025
+# Machine: x86_64
+# Processor: x86_64
+# trial.pkl not found, make sure to construct the trial separately.
+# norb: 80
+# nelec: (12, 10)
+#
+# dt: 0.005
+# n_eql: 3
+# n_ene_blocks: 1
+# n_sr_blocks: 5
+# n_blocks: 200
+# n_walkers: 200
+# n_batch: 1
+# walker_type: restricted
+# trial: ucisd
+# vhs_mixed_precision: False
+# trial_mixed_precision: False
+# n_prop_steps: 50
+# n_ene_blocks_eql: 5
+# n_sr_blocks_eql: 10
+# seed: 544006
+# orbital_rotation: True
+# do_sr: True
+# symmetry: False
+# save_walkers: False
+# ene0: 0.0
+# free_projection: False
+# n_chunks: 1
+# memory_mode: low
+# orbE: 0
+# maxError: 0.001
+#
+# ad_afqmc version: Unknown
+# Git hash: 3962ef6625776a596bf05e1fe19bf0e62baab44c.
+# Git branch: fp_withSR.
+# Found uncommitted changes and/or untracked files.
+# Untracked : ad_afqmc/wavefunctions.0.py
+# Approximate memory available per node: 251.6199 GB.
+# Root processor name: gpua077.delta.ncsa.illinois.edu
+# Python interpreter: 3.11.9 (main, Apr 19 2024, 16:48:06) [GCC 11.2.0]
+# Using numpy v1.26.4 from: /projects/bcdd/amahajan1/miniconda/envs/gpu/lib/python3.11/site-packages/numpy.
+# - BLAS lib: openblas64
+# - BLAS version: 0.3.23.dev
+# - BLAS include directory: /usr/local/lib
+# Using scipy v1.14.1 from: /projects/bcdd/amahajan1/miniconda/envs/gpu/lib/python3.11/site-packages/scipy.
+# Using h5py v3.11.0 from: /projects/bcdd/amahajan1/miniconda/envs/gpu/lib/python3.11/site-packages/h5py.
+# Package mpi4py not found.
+# Package cupy not found.
+# Equilibration sweeps:
+#       Iter      Total block weight   Block energy         Walltime  
+#          0      2.000000000e+02      -1.553465888e+02     1.56e+01   
+#          1      1.994629822e+02      -1.553644409e+02     4.21e+01   
+#          2      1.997874908e+02      -1.553692169e+02     6.72e+01   
+#          3      1.996842041e+02      -1.553666687e+02     8.71e+01   
+#
+# Sampling sweeps:
+#  Iter        Mean energy          Stochastic error       Walltime
+     0      -1.553663177e+02                -              9.45e+01 
+    20      -1.553686324e+02        8.547014514e-04        1.36e+02 
+    40      -1.553685015e+02        6.431952301e-04        1.78e+02 
+    60      -1.553685148e+02        5.307000219e-04        2.19e+02 
+    80      -1.553683974e+02        4.648835372e-04        2.61e+02 
+   100      -1.553683433e+02        4.033382775e-04        3.02e+02 
+   120      -1.553685824e+02        3.692066765e-04        3.43e+02 
+   140      -1.553687321e+02        3.360354877e-04        3.85e+02 
+   160      -1.553686126e+02        3.156033223e-04        4.26e+02 
+   180      -1.553686027e+02        2.902106550e-04        4.68e+02 
+# Number of outliers in post: 0 
+#
+# Mean: -1.55368725e+02
+# Block size    # of blocks         Mean                Error
+      1              200       -1.55368725e+02       2.592327e-04
+      2              100       -1.55368725e+02       2.759000e-04
+      5               40       -1.55368725e+02       2.656117e-04
+     10               20       -1.55368725e+02       2.480948e-04
+     20               10       -1.55368725e+02       2.478564e-04
+     50                4       -1.55368725e+02       2.795854e-04
+# Stocahstic error estimate: 2.759000e-04
+#
+AFQMC energy: -155.3687 +/- 0.0003
+
+AFQMC total walltime: 507.0596101284027

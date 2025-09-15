@@ -1,0 +1,155 @@
+{
+    "formamide": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_A^primeprime_V_n_to_pi^star": 5.36
+        },
+        "tbe": {
+            "1_A^primeprime_V_n_to_pi^star": 5.38
+        }
+    },
+    "formaldehyde": {
+        "norb_frozen": 2,
+        "ccsd": {
+            "1_A_2_V_n_to_pi^star": 3.56
+        },
+        "tbe": {
+            "1_A_2_V_n_to_pi^star": 3.58
+        }
+    },
+    "ammonia": {
+        "norb_frozen": 1,
+        "ccsd": {
+            "1_A_2_R_n_to_3s": 6.3
+        },
+        "tbe": {
+            "1_A_2_R_n_to_3s": 6.31
+        }
+    },
+    "ethylene": {
+        "norb_frozen": 2,
+        "ccsd": {
+            "1_B_1u_V_pi_to_pi^star": 4.46
+        },
+        "tbe": {
+            "1_B_1u_V_pi_to_pi^star": 4.54
+        }
+    },
+    "cyclopropene": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_B_2_V_pi_to_pi^star": 4.3
+        },
+        "tbe": {
+            "1_B_2_V_pi_to_pi^star": 4.38
+        }
+    },
+    "thioformaldehyde": {
+        "norb_frozen": 6,
+        "ccsd": {
+            "1_A_2_V_n_to_pi^star": 1.95
+        },
+        "tbe": {
+            "1_A_2_V_n_to_pi^star": 1.94
+        }
+    },
+    "carbon_monoxide": {
+        "norb_frozen": 2,
+        "ccsd": {
+            "1_Pi_V_n_to_pi^star": 6.36
+        },
+        "tbe": {
+            "1_Pi_V_n_to_pi^star": 6.28
+        }
+    },
+    "dinitrogen": {
+        "norb_frozen": 2,
+        "ccsd": {
+            "1_Sigma_up_V_pi_to_pi^star": 7.66
+        },
+        "tbe": {
+            "1_Sigma_up_V_pi_to_pi^star": 7.7
+        }
+    },
+    "acetylene": {
+        "norb_frozen": 2,
+        "ccsd": {
+            "1_Sigma_up_V_pi_to_pi^star": 5.45
+        },
+        "tbe": {
+            "1_Sigma_up_V_pi_to_pi^star": 5.53
+        }
+    },
+    "streptocyanine-c1": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_B_2_V_pi_to_pi^star": 5.45
+        },
+        "tbe": {
+            "1_B_2_V_pi_to_pi^star": 5.52
+        }
+    },
+    "diazomethane": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_A_2_V_pi_to_pi^star": 3.19
+        },
+        "tbe": {
+            "1_A_2_V_pi_to_pi^star": 2.79
+        }
+    },
+    "hydrogen_sulfide": {
+        "norb_frozen": 5,
+        "ccsd": {
+            "1_A_2_R_n_to_3p": 5.85
+        },
+        "tbe": {
+            "1_A_2_R_n_to_3p": 5.81
+        }
+    },
+    "nitrosomethane": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_A^primeprime_V_n_to_pi^star": 1.11
+        },
+        "tbe": {
+            "1_A^primeprime_V_n_to_pi^star": 1.16
+        }
+    },
+    "ketene": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_A_2_V_n_to_pi^star": 3.83
+        },
+        "tbe": {
+            "1_A_2_V_n_to_pi^star": 3.77
+        }
+    },
+    "methanimine": {
+        "norb_frozen": 2,
+        "ccsd": {
+            "1_A^primeprime_V_n_to_pi^star": 4.63
+        },
+        "tbe": {
+            "1_A^primeprime_V_n_to_pi^star": 4.65
+        }
+    },
+    "acetaldehyde": {
+        "norb_frozen": 3,
+        "ccsd": {
+            "1_A^primeprime_V_n_to_pi^star": 3.95
+        },
+        "tbe": {
+            "1_A^primeprime_V_n_to_pi^star": 3.97
+        }
+    },
+    "water": {
+        "norb_frozen": 1,
+        "ccsd": {
+            "1_B_1_R_n_to_3s": 7.2
+        },
+        "tbe": {
+            "1_B_1_R_n_to_3s": 7.25
+        }
+    }
+}

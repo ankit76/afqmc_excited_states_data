@@ -1,0 +1,900 @@
+#INFO: **** input file is /projects/bcdd/amahajan1/ad_afqmc/runs/es/triplets/butadiene/hci/mf.py ****
+import os
+import numpy as np
+from pyscf import gto, scf, tools, mcscf
+from ad_afqmc import config
+import json
+
+config.setup_jax()
+from ad_afqmc import pyscf_interface, wavefunctions
+import pickle
+from pyscf.shciscf import shci
+import QMCUtils
+
+dice_binary = '/projects/bcdd/amahajan1/new_dice/bin/Dice'
+
+mol = gto.M(atom="geom.xyz", verbose=4, basis="6-31+g(d)", max_memory=10000, symmetry=1, spin=2)
+norb_frozen = 4
+
+mf = scf.RHF(mol)
+mf.chkfile = "mf.chk"
+mf.level_shift = 0.4
+mf.kernel()
+mo1 = mf.stability()[0]
+mf = mf.newton().run(mo1, mf.mo_occ)
+mo1 = mf.stability()[0]
+mf = mf.newton().run(mo1, mf.mo_occ)
+mf.stability()
+mf.analyze()
+tools.molden.from_mo(mol, "mf.molden", mf.mo_coeff)
+
+norb_act = 4
+nelec_act = 4
+# nstates = 2
+# weights = np.ones(nstates)/nstates
+# weights = [ 0., 1. ]
+# mc0 = mcscf.CASSCF(mf, norbAct, nelecAct) # .state_average_(weights)
+mc0 = mcscf.CASSCF(mf, norb_act, nelec_act) # .state_specific_(1)
+mc0.fcisolver.wfnsym = 'Bu'
+# mc0.fcisolver.spin = 0
+# mc0.fix_spin_(ss=0)
+n = 2
+mo = mc0.sort_mo_by_irrep({'Ag': 0,'Bu': 0,'Au': n,'Bg': n}, {'Ag': 3*n+1,'Bu': 3*n,'Au': 0,'Bg': 0})
+mc0.frozen = norb_frozen
+mc0.mc1step(mo)
+
+norb_act = mol.nao - norb_frozen
+nelec_act = mol.nelectron - 2*norb_frozen
+mc = shci.SHCISCF(mf, norb_act, nelec_act)
+# chkfile = 'mc.chk'
+# mc.__dict__.update(lib.chkfile.load(chkfile, "mcscf"))
+mc.mo_coeff = mc0.mo_coeff
+mc.frozen = norb_frozen
+mc.max_cycle_macro = 10
+mc.fcisolver.sweep_iter = [ 0 ]
+mc.fcisolver.sweep_epsilon = [ 1e-3 ]
+mc.fcisolver.nPTiter = 0  # Turns off PT calculation, i.e. no PTRDM.
+mc.fcisolver.scratchDirectory = '/scratch/bcdd/amahajan1/tmp/bd'
+mc.fcisolver.mpiprefix = 'mpirun -np 10'
+mc.fcisolver.extraline = ["writebestdeterminants 1000000"]
+mc.fcisolver.DoRDM = False
+shci.dryrun(mc, mc.mo_coeff)
+os.system(f"mv input.dat dice.dat; {mc.fcisolver.mpiprefix} {dice_binary} dice.dat > dice.out; rm -f shci.e")
+
+QMCUtils.run_afqmc(mc, dt=0.005, ndets=[1, 10, 100, 1000, 10000, 100000], nwalk_per_proc=5, nblocks=1000, burn_in=100, norb_frozen=norb_frozen, nproc=30, cholesky_threshold=0.)
+
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='cn062.delta.ncsa.illinois.edu', release='4.18.0-477.95.1.el8_8.x86_64', version='#1 SMP Fri Apr 11 09:50:48 EDT 2025', machine='x86_64')  Threads 30
+Python 3.12.2 | packaged by conda-forge | (main, Feb 16 2024, 20:50:58) [GCC 12.3.0]
+numpy 2.3.1  scipy 1.16.0  h5py 3.11.0
+Date: Sun Aug  3 00:00:32 2025
+PySCF version 2.6.2
+PySCF path  /projects/bcdd/amahajan1/miniconda/lib/python3.12/site-packages/pyscf
+
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 10
+[INPUT] num. electrons = 30
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 2
+[INPUT] symmetry 1 subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 C      0.606734710000   0.000000000000   0.399363800000 AA    1.146562432167   0.000000000000   0.754688206066 Bohr   0.0
+[INPUT]  2 C     -0.606734710000   0.000000000000  -0.399363800000 AA   -1.146562432167   0.000000000000  -0.754688206066 Bohr   0.0
+[INPUT]  3 C      1.842238630000   0.000000000000  -0.118973880000 AA    3.481326466794   0.000000000000  -0.224828049177 Bohr   0.0
+[INPUT]  4 C     -1.842238630000   0.000000000000   0.118973880000 AA   -3.481326466794   0.000000000000   0.224828049177 Bohr   0.0
+[INPUT]  5 H      0.480339330000   0.000000000000   1.475790180000 AA    0.907709780557   0.000000000000   2.788839257523 Bohr   0.0
+[INPUT]  6 H     -0.480339330000   0.000000000000  -1.475790180000 AA   -0.907709780557   0.000000000000  -2.788839257523 Bohr   0.0
+[INPUT]  7 H      1.997780570000   0.000000000000  -1.190095580000 AA    3.775258134277   0.000000000000  -2.248954708255 Bohr   0.0
+[INPUT]  8 H     -1.997780570000   0.000000000000   1.190095580000 AA   -3.775258134277   0.000000000000   2.248954708255 Bohr   0.0
+[INPUT]  9 H      2.718197940000   0.000000000000   0.512571050000 AA    5.136649658957   0.000000000000   0.968618903881 Bohr   0.0
+[INPUT] 10 H     -2.718197940000   0.000000000000  -0.512571050000 AA   -5.136649658957   0.000000000000  -0.968618903881 Bohr   0.0
+
+nuclear repulsion = 103.887810174469
+point group symmetry = C2h
+symmetry origin: [0. 0. 0.]
+symmetry axis x: [0.00466538 0.         0.99998912]
+symmetry axis y: [ 0.99998912  0.         -0.00466538]
+symmetry axis z: [0. 1. 0.]
+num. orbitals of irrep Ag = 32
+num. orbitals of irrep Bg = 10
+num. orbitals of irrep Au = 10
+num. orbitals of irrep Bu = 32
+number of shells = 44
+number of NR pGTOs = 148
+number of NR cGTOs = 84
+basis = 6-31+g(d)
+ecp = {}
+CPU time:         2.48
+
+
+******** <class 'pyscf.scf.hf_symm.SymAdaptedROHF'> ********
+method = SymAdaptedROHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.4
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_memory 10000 MB (current use 221 MB)
+num. doubly occ = 14  num. singly occ = 2
+Freeze 0 electrons in irreps []
+    30 free electrons in irreps Ag Bg Au Bu
+Set gradient conv threshold to 3.16228e-05
+init E= -155.586895478821
+HOMO (Au) = 0.307592162109969  LUMO (Bg) = 0.450706359150592
+cycle= 1 E= -154.731747958654  delta_E= 0.855  |g|= 0.434  |ddm|= 2.27
+HOMO (Au) = 0.157224953380573  LUMO (Ag) = 0.478500844969867
+cycle= 2 E= -154.79948159612  delta_E= -0.0677  |g|= 0.148  |ddm|= 0.417
+HOMO (Au) = 0.207996903793432  LUMO (Ag) = 0.483307255768111
+cycle= 3 E= -154.811881440118  delta_E= -0.0124  |g|= 0.0591  |ddm|= 0.403
+HOMO (Au) = 0.193297681522631  LUMO (Ag) = 0.482865300396988
+cycle= 4 E= -154.81482526387  delta_E= -0.00294  |g|= 0.022  |ddm|= 0.18
+HOMO (Au) = 0.190008205144514  LUMO (Ag) = 0.48295118658776
+cycle= 5 E= -154.815544710347  delta_E= -0.000719  |g|= 0.00887  |ddm|= 0.103
+HOMO (Au) = 0.190277193332808  LUMO (Ag) = 0.483053397271093
+cycle= 6 E= -154.815691169822  delta_E= -0.000146  |g|= 0.00396  |ddm|= 0.0419
+HOMO (Au) = 0.189892738582515  LUMO (Ag) = 0.483089740307289
+cycle= 7 E= -154.815724993137  delta_E= -3.38e-05  |g|= 0.00186  |ddm|= 0.0183
+HOMO (Au) = 0.189909611730486  LUMO (Ag) = 0.483088719209095
+cycle= 8 E= -154.8157327459  delta_E= -7.75e-06  |g|= 0.000897  |ddm|= 0.00834
+HOMO (Au) = 0.189943227352684  LUMO (Ag) = 0.483084417424371
+cycle= 9 E= -154.815734644584  delta_E= -1.9e-06  |g|= 0.000457  |ddm|= 0.0034
+HOMO (Au) = 0.189994807900681  LUMO (Ag) = 0.483084317062273
+cycle= 10 E= -154.815735120184  delta_E= -4.76e-07  |g|= 0.000229  |ddm|= 0.00145
+HOMO (Au) = 0.189996196977622  LUMO (Ag) = 0.483083015913464
+cycle= 11 E= -154.815735262215  delta_E= -1.42e-07  |g|= 0.000113  |ddm|= 0.000754
+HOMO (Au) = 0.190013398167128  LUMO (Ag) = 0.48308420265445
+cycle= 12 E= -154.815735299706  delta_E= -3.75e-08  |g|= 5.94e-05  |ddm|= 0.000354
+HOMO (Au) = 0.190013519882529  LUMO (Ag) = 0.483084306190863
+cycle= 13 E= -154.815735311419  delta_E= -1.17e-08  |g|= 3.24e-05  |ddm|= 0.000206
+HOMO (Au) = 0.190017515758516  LUMO (Ag) = 0.483084723709385
+cycle= 14 E= -154.81573531505  delta_E= -3.63e-09  |g|= 1.92e-05  |ddm|= 0.000113
+HOMO (Au) = 0.190017099857069  LUMO (Ag) = 0.483084750073926
+cycle= 15 E= -154.815735316213  delta_E= -1.16e-09  |g|= 1.15e-05  |ddm|= 6.26e-05
+HOMO (Au) = 0.190017267099389  LUMO (Ag) = 0.483084805067829
+cycle= 16 E= -154.815735316605  delta_E= -3.92e-10  |g|= 7.16e-06  |ddm|= 4.12e-05
+HOMO (Au) = -0.00998456909080842  LUMO (Ag) = 0.0830846780224054
+Extra cycle  E= -154.815735316741  delta_E= -1.35e-10  |g|= 7.46e-06  |ddm|= 7.83e-05
+converged SCF energy = -154.815735316741
+<class 'pyscf.scf.hf_symm.SymAdaptedROHF'> wavefunction is stable in the internal stability analysis
+Freeze 0 electrons in irreps []
+    30 free electrons in irreps Ag Bg Au Bu
+
+
+
+
+******** <class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedROHF'> ********
+method = SecondOrderSymAdaptedROHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.4
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_memory 10000 MB (current use 309 MB)
+num. doubly occ = 14  num. singly occ = 2
+******** <class 'pyscf.scf.hf_symm.SymAdaptedROHF'> Newton solver flags ********
+SCF tol = 1e-09
+conv_tol_grad = None
+max. SCF cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_cycle_inner = 12
+max_stepsize = 0.05
+ah_start_tol = 1e+09
+ah_level_shift = 0
+ah_conv_tol = 1e-12
+ah_lindep = 1e-14
+ah_start_cycle = 1
+ah_max_cycle = 40
+ah_grad_trust_region = 2.5
+kf_interval = 4
+kf_trust_region = 5
+canonicalization = True
+max_memory 10000 MB (current use 309 MB)
+Set conv_tol_grad to 3.16228e-05
+HOMO (Au) = -0.00998108284023048  LUMO (Ag) = 0.0830849604944856
+Initial guess E= -154.815735316741  |g|= 7.46416e-06
+macro= 0  E= -154.815735316765  delta_E= -2.41016e-11  |g|= 7.46416e-06  1 KF 2 JK
+Canonicalize SCF orbitals
+macro X = 1  E=-154.815735316765  |g|= 7.46416e-06  total 2 KF 4 JK
+converged SCF energy = -154.815735316765
+<class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedROHF'> wavefunction is stable in the internal stability analysis
+Freeze 0 electrons in irreps []
+    30 free electrons in irreps Ag Bg Au Bu
+
+
+
+
+******** <class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedROHF'> ********
+method = SecondOrderSymAdaptedROHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.4
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_memory 10000 MB (current use 309 MB)
+num. doubly occ = 14  num. singly occ = 2
+******** <class 'pyscf.scf.hf_symm.SymAdaptedROHF'> Newton solver flags ********
+SCF tol = 1e-09
+conv_tol_grad = None
+max. SCF cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_cycle_inner = 12
+max_stepsize = 0.05
+ah_start_tol = 1e+09
+ah_level_shift = 0
+ah_conv_tol = 1e-12
+ah_lindep = 1e-14
+ah_start_cycle = 1
+ah_max_cycle = 40
+ah_grad_trust_region = 2.5
+kf_interval = 4
+kf_trust_region = 5
+canonicalization = True
+max_memory 10000 MB (current use 309 MB)
+Set conv_tol_grad to 3.16228e-05
+HOMO (Au) = -0.00998218106563494  LUMO (Ag) = 0.0830849062785886
+Initial guess E= -154.815735316765  |g|= 8.67602e-06
+macro= 0  E= -154.81573531677  delta_E= -5.00222e-12  |g|= 8.67602e-06  1 KF 2 JK
+Canonicalize SCF orbitals
+macro X = 1  E=-154.81573531677  |g|= 8.67602e-06  total 2 KF 4 JK
+converged SCF energy = -154.81573531677
+<class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedROHF'> wavefunction is stable in the internal stability analysis
+**** SCF Summaries ****
+Total Energy =                        -154.815735316769775
+Nuclear Repulsion Energy =             103.887810174469081
+One-electron Energy =                 -412.906984705777802
+Two-electron Energy =                  154.203439214538918
+Wave-function symmetry = Bu
+occupancy for each irrep:     Ag   Bg   Au   Bu
+double occ                     7    0    1    6
+single occ                     0    1    1    0
+**** MO energy ****
+                          Roothaan           | alpha              | beta
+MO #1   (Ag  #1 ) energy= -11.2419378952601  | -11.2433110542751  | -11.240564736245   occ= 2
+MO #2   (Bu  #1 ) energy= -11.2409964904691  | -11.2423654184095  | -11.2396275625288  occ= 2
+MO #3   (Ag  #2 ) energy= -11.2228457262813  | -11.2306529488499  | -11.2150385037127  occ= 2
+MO #4   (Bu  #2 ) energy= -11.2228419368903  | -11.2306465987157  | -11.2150372750648  occ= 2
+MO #5   (Ag  #3 ) energy= -1.09384444503678  | -1.11411055634266  | -1.0735783337309   occ= 2
+MO #6   (Bu  #3 ) energy= -1.00420743667701  | -1.03588942967132  | -0.97252544368271  occ= 2
+MO #7   (Ag  #4 ) energy= -0.82743275845376  | -0.852098486145482 | -0.802767030762038 occ= 2
+MO #8   (Bu  #4 ) energy= -0.7566893891564   | -0.765829086293868 | -0.747549692018931 occ= 2
+MO #9   (Bu  #5 ) energy= -0.646777555335382 | -0.656534485700404 | -0.637020624970359 occ= 2
+MO #10  (Ag  #5 ) energy= -0.638936708327639 | -0.646482711501731 | -0.631390705153549 occ= 2
+MO #11  (Ag  #6 ) energy= -0.561487557055218 | -0.570138632198724 | -0.552836481911715 occ= 2
+MO #12  (Bu  #6 ) energy= -0.546930800687894 | -0.554506190138335 | -0.539355411237454 occ= 2
+MO #13  (Ag  #7 ) energy= -0.494280684872562 | -0.498795249464215 | -0.48976612028091  occ= 2
+MO #14  (Au  #1 ) energy= -0.421284278370498 | -0.474290844472492 | -0.368277712268504 occ= 2
+MO #15  (Bg  #1 ) energy= -0.191154205291861 | -0.424613406816987 | 0.0423049962332653 occ= 1
+MO #16  (Au  #2 ) energy= -0.00998209057796455 | -0.234505544134262 | 0.214541362978333  occ= 1
+MO #17  (Ag  #8 ) energy= 0.0830849052532967 | 0.0820185624789015 | 0.0841512480276906 occ= 0
+MO #18  (Bu  #7 ) energy= 0.0846911390857299 | 0.0835655769185399 | 0.0858167012530788 occ= 0
+MO #19  (Bu  #8 ) energy= 0.0982138788792359 | 0.0977302276578093 | 0.0986975301007292 occ= 0
+MO #20  (Ag  #9 ) energy= 0.113323689163829  | 0.112820057358159  | 0.113827320969758  occ= 0
+MO #21  (Bg  #2 ) energy= 0.120880869462801  | 0.114579249588652  | 0.127182489336949  occ= 0
+MO #22  (Ag  #10) energy= 0.125132186337492  | 0.124550598179787  | 0.125713774495319  occ= 0
+MO #23  (Au  #3 ) energy= 0.131415736247062  | 0.124711655814532  | 0.138119816679592  occ= 0
+MO #24  (Bu  #9 ) energy= 0.150743062582248  | 0.150033067081937  | 0.15145305808298   occ= 0
+MO #25  (Bg  #3 ) energy= 0.164471931588719  | 0.15874565086352   | 0.170198212313919  occ= 0
+MO #26  (Bu  #10) energy= 0.173439890474204  | 0.172706564887464  | 0.174173216060847  occ= 0
+MO #27  (Ag  #11) energy= 0.180748046012624  | 0.176627730515838  | 0.184868361509408  occ= 0
+MO #28  (Au  #4 ) energy= 0.206844370092216  | 0.201900051863518  | 0.211788688320915  occ= 0
+MO #29  (Ag  #12) energy= 0.227286770160394  | 0.226713430240893  | 0.227860110080137  occ= 0
+MO #30  (Bu  #11) energy= 0.228341030636992  | 0.221833358649595  | 0.234848702625029  occ= 0
+MO #31  (Ag  #13) energy= 0.264988215753574  | 0.262274043306691  | 0.267702388200367  occ= 0
+MO #32  (Bg  #4 ) energy= 0.2838932420673    | 0.244152277988225  | 0.323634206146374  occ= 0
+MO #33  (Bu  #12) energy= 0.296528480519674  | 0.294084589538584  | 0.298972371498342  occ= 0
+MO #34  (Bu  #13) energy= 0.348247080014088  | 0.344726891148963  | 0.35176726887913   occ= 0
+MO #35  (Ag  #14) energy= 0.363371928502607  | 0.358383528685542  | 0.368360328319333  occ= 0
+MO #36  (Bu  #14) energy= 0.370517867945747  | 0.361173185909899  | 0.379862549981588  occ= 0
+MO #37  (Ag  #15) energy= 0.394579906945884  | 0.386181122120449  | 0.402978691771314  occ= 0
+MO #38  (Bu  #15) energy= 0.431283208834871  | 0.426863218055679  | 0.435703199614155  occ= 0
+MO #39  (Ag  #16) energy= 0.465040560007891  | 0.460636913740018  | 0.469444206275765  occ= 0
+MO #40  (Ag  #17) energy= 0.543557055374699  | 0.53765815912707   | 0.549455951622428  occ= 0
+MO #41  (Bu  #16) energy= 0.568299499933969  | 0.558989176604557  | 0.577609823263525  occ= 0
+MO #42  (Bu  #17) energy= 0.605130189378177  | 0.601930528606664  | 0.608329850149908  occ= 0
+MO #43  (Bu  #18) energy= 0.793918968988643  | 0.789977135730027  | 0.797860802247634  occ= 0
+MO #44  (Ag  #18) energy= 0.829261760983572  | 0.825305296549361  | 0.833218225417795  occ= 0
+MO #45  (Au  #5 ) energy= 0.894029084862556  | 0.864696262285833  | 0.923361907439278  occ= 0
+MO #46  (Bg  #5 ) energy= 0.921617835811499  | 0.876124218262602  | 0.967111453360396  occ= 0
+MO #47  (Bu  #19) energy= 0.956004690242648  | 0.95095972050187   | 0.961049659983073  occ= 0
+MO #48  (Bg  #6 ) energy= 0.984351379533874  | 0.972937344419833  | 0.995765414647918  occ= 0
+MO #49  (Au  #6 ) energy= 0.998136688915977  | 0.974237618505462  | 1.02203575932649   occ= 0
+MO #50  (Ag  #19) energy= 1.02849022335262   | 1.02196748187564   | 1.03501296482956   occ= 0
+MO #51  (Bu  #20) energy= 1.05032724450045   | 1.03895818074345   | 1.06169630825747   occ= 0
+MO #52  (Ag  #20) energy= 1.0547805688349    | 1.0390737089177    | 1.07048742875211   occ= 0
+MO #53  (Bu  #21) energy= 1.1955727291684    | 1.19134327638198   | 1.1998021819548    occ= 0
+MO #54  (Ag  #21) energy= 1.1979305748707    | 1.19375547927391   | 1.2021056704675    occ= 0
+MO #55  (Ag  #22) energy= 1.22925515795468   | 1.22717599951846   | 1.23133431639088   occ= 0
+MO #56  (Bu  #22) energy= 1.23617195564055   | 1.23257199150937   | 1.23977191977176   occ= 0
+MO #57  (Bu  #23) energy= 1.27304061917502   | 1.26156799539942   | 1.28451324295065   occ= 0
+MO #58  (Ag  #23) energy= 1.2973727263652    | 1.28665236768327   | 1.30809308504709   occ= 0
+MO #59  (Bu  #24) energy= 1.31960526533256   | 1.31129790112652   | 1.32791262953836   occ= 0
+MO #60  (Ag  #24) energy= 1.34552637020588   | 1.33876482034639   | 1.35228792006536   occ= 0
+MO #61  (Ag  #25) energy= 1.38101795948965   | 1.37201610280911   | 1.39001981617031   occ= 0
+MO #62  (Bu  #25) energy= 1.42694036453728   | 1.42166862055278   | 1.43221210852142   occ= 0
+MO #63  (Ag  #26) energy= 1.59517026186903   | 1.59170993614886   | 1.5986305875892    occ= 0
+MO #64  (Au  #7 ) energy= 1.60464393819273   | 1.58042565242988   | 1.62886222395557   occ= 0
+MO #65  (Bu  #26) energy= 1.63491237959259   | 1.62760359029694   | 1.64222116888836   occ= 0
+MO #66  (Bg  #7 ) energy= 1.69266360775605   | 1.66804530594244   | 1.71728190956965   occ= 0
+MO #67  (Au  #8 ) energy= 1.81327837062662   | 1.78785353194276   | 1.83870320931048   occ= 0
+MO #68  (Bg  #8 ) energy= 1.93239775737288   | 1.89679415323497   | 1.9680013615108    occ= 0
+MO #69  (Au  #9 ) energy= 2.05079576050296   | 2.02287263787349   | 2.07871888313243   occ= 0
+MO #70  (Ag  #27) energy= 2.13475234008695   | 2.11881083944878   | 2.15069384072512   occ= 0
+MO #71  (Ag  #28) energy= 2.23061855001639   | 2.22375075599273   | 2.23748634404004   occ= 0
+MO #72  (Bu  #27) energy= 2.30263826806323   | 2.29939474935988   | 2.30588178676659   occ= 0
+MO #73  (Bu  #28) energy= 2.4055270685377    | 2.38154252052488   | 2.4295116165505    occ= 0
+MO #74  (Bg  #9 ) energy= 2.42125912529462   | 2.40489499580683   | 2.43762325478242   occ= 0
+MO #75  (Bu  #29) energy= 2.48015569942893   | 2.4709363531489    | 2.48937504570891   occ= 0
+MO #76  (Ag  #29) energy= 2.51754417007029   | 2.51131403828496   | 2.52377430185562   occ= 0
+MO #77  (Ag  #30) energy= 2.6631210870522    | 2.64529602280571   | 2.6809461512987    occ= 0
+MO #78  (Au  #10) energy= 2.73563910424713   | 2.71707270292043   | 2.75420550557382   occ= 0
+MO #79  (Bu  #30) energy= 2.76291834370725   | 2.7576097743627    | 2.76822691305179   occ= 0
+MO #80  (Bg  #10) energy= 2.80790729192538   | 2.79373288264316   | 2.82208170120761   occ= 0
+MO #81  (Ag  #31) energy= 2.9623522328692    | 2.95717625147504   | 2.96752821426338   occ= 0
+MO #82  (Bu  #31) energy= 3.10780746234094   | 3.09999758999716   | 3.11561733468475   occ= 0
+MO #83  (Bu  #32) energy= 3.29582334069522   | 3.2931855082243    | 3.29846117316614   occ= 0
+MO #84  (Ag  #32) energy= 3.37688032870644   | 3.37398058341009   | 3.37978007400281   occ= 0
+ ** Mulliken pop on meta-lowdin orthogonal AOs  **
+ ** Mulliken pop  **
+pop of  0 C 1s            1.99998
+pop of  0 C 2s            0.96987
+pop of  0 C 3s            0.00569
+pop of  0 C 4s            0.00064
+pop of  0 C 2px           1.03071
+pop of  0 C 2py           0.98939
+pop of  0 C 2pz           1.07243
+pop of  0 C 3px           0.00744
+pop of  0 C 3py           0.01427
+pop of  0 C 3pz           0.00476
+pop of  0 C 4px           0.00145
+pop of  0 C 4py           0.00012
+pop of  0 C 4pz           0.00084
+pop of  0 C 3dxy          0.00154
+pop of  0 C 3dyz          0.00047
+pop of  0 C 3dz^2         0.00276
+pop of  0 C 3dxz          0.00226
+pop of  0 C 3dx2-y2       0.00220
+pop of  1 C 1s            1.99998
+pop of  1 C 2s            0.96987
+pop of  1 C 3s            0.00569
+pop of  1 C 4s            0.00064
+pop of  1 C 2px           1.03071
+pop of  1 C 2py           0.98939
+pop of  1 C 2pz           1.07243
+pop of  1 C 3px           0.00744
+pop of  1 C 3py           0.01427
+pop of  1 C 3pz           0.00476
+pop of  1 C 4px           0.00145
+pop of  1 C 4py           0.00012
+pop of  1 C 4pz           0.00084
+pop of  1 C 3dxy          0.00154
+pop of  1 C 3dyz          0.00047
+pop of  1 C 3dz^2         0.00276
+pop of  1 C 3dxz          0.00226
+pop of  1 C 3dx2-y2       0.00220
+pop of  2 C 1s            1.99998
+pop of  2 C 2s            1.00908
+pop of  2 C 3s            0.00510
+pop of  2 C 4s            0.00048
+pop of  2 C 2px           1.06954
+pop of  2 C 2py           0.97709
+pop of  2 C 2pz           1.09997
+pop of  2 C 3px           0.00720
+pop of  2 C 3py           0.01634
+pop of  2 C 3pz           0.00498
+pop of  2 C 4px           0.00103
+pop of  2 C 4py           0.00007
+pop of  2 C 4pz           0.00047
+pop of  2 C 3dxy          0.00066
+pop of  2 C 3dyz          0.00006
+pop of  2 C 3dz^2         0.00277
+pop of  2 C 3dxz          0.00301
+pop of  2 C 3dx2-y2       0.00251
+pop of  3 C 1s            1.99998
+pop of  3 C 2s            1.00908
+pop of  3 C 3s            0.00510
+pop of  3 C 4s            0.00048
+pop of  3 C 2px           1.06954
+pop of  3 C 2py           0.97709
+pop of  3 C 2pz           1.09997
+pop of  3 C 3px           0.00720
+pop of  3 C 3py           0.01634
+pop of  3 C 3pz           0.00498
+pop of  3 C 4px           0.00103
+pop of  3 C 4py           0.00007
+pop of  3 C 4pz           0.00047
+pop of  3 C 3dxy          0.00066
+pop of  3 C 3dyz          0.00006
+pop of  3 C 3dz^2         0.00277
+pop of  3 C 3dxz          0.00301
+pop of  3 C 3dx2-y2       0.00251
+pop of  4 H 1s            0.89426
+pop of  4 H 2s            0.00868
+pop of  5 H 1s            0.89426
+pop of  5 H 2s            0.00868
+pop of  6 H 1s            0.88875
+pop of  6 H 2s            0.00850
+pop of  7 H 1s            0.88875
+pop of  7 H 2s            0.00850
+pop of  8 H 1s            0.88380
+pop of  8 H 2s            0.00886
+pop of  9 H 1s            0.88380
+pop of  9 H 2s            0.00886
+ ** Mulliken atomic charges  **
+charge of    0C =     -0.10682
+charge of    1C =     -0.10682
+charge of    2C =     -0.20033
+charge of    3C =     -0.20033
+charge of    4H =      0.09706
+charge of    5H =      0.09706
+charge of    6H =      0.10275
+charge of    7H =      0.10275
+charge of    8H =      0.10733
+charge of    9H =      0.10733
+Dipole moment(X, Y, Z, Debye):  0.00000, -0.00000,  0.00000
+ncore for each irreps {'Ag': 7, 'Bu': 6, 'Au': 0, 'Bg': 0}
+ncas for each irreps {'Ag': 0, 'Bu': 0, 'Au': 2, 'Bg': 2}
+(0-based) caslst = [13 14 15 20]
+
+******** <class 'pyscf.mcscf.mc1step_symm.SymAdaptedCASSCF'> ********
+CAS (3e+1e, 4o), ncore = 13, nvir = 67
+frozen orbitals 4
+max_cycle_macro = 50
+max_cycle_micro = 4
+conv_tol = 1e-07
+conv_tol_grad = None
+orbital rotation max_stepsize = 0.02
+orbital rotation threshold for CI restart = 0.01
+augmented hessian ah_max_cycle = 30
+augmented hessian ah_conv_tol = 1e-12
+augmented hessian ah_linear dependence = 1e-14
+augmented hessian ah_level shift = 1e-08
+augmented hessian ah_start_tol = 2.5
+augmented hessian ah_start_cycle = 3
+augmented hessian ah_grad_trust_region = 3
+kf_trust_region = 3
+kf_interval = 4
+ci_response_space = 4
+ci_grad_trust_region = 3
+with_dep4 0
+natorb = False
+canonicalization = True
+sorting_mo_energy = False
+ao2mo_level = 2
+chkfile = mf.chk
+max_memory 10000 MB (current use 307 MB)
+internal_rotation = False
+******** <class 'pyscf.fci.direct_spin1_symm.FCISolver'> ********
+max. cycles = 50
+conv_tol = 1e-08
+davidson only = False
+linear dependence = 1e-12
+level shift = 0.001
+max iter space = 12
+max_memory 10000 MB
+nroots = 1
+pspace_size = 400
+spin = None
+Input CI wfn symmetry = Bu
+Symmetries of active orbitals: Au Bg Au Bg
+Active space CI wfn symmetry = Bu
+CASCI E = -154.817954154384  S^2 = 2.0000000
+Set conv_tol_grad to 0.000316228
+macro iter   1 ( 21 JK    4 micro), CASSCF E = -154.828818141042  dE = -1.08639867e-02  S^2 = 2.0000000
+               |grad[o]|=0.00985  |grad[c]|=0.0142  |ddm|=0.0621  |maxRot[o]|=0.314
+macro iter   2 ( 21 JK    4 micro), CASSCF E = -154.845203756824  dE = -1.63856158e-02  S^2 = 2.0000000
+               |grad[o]|=0.0284  |grad[c]|=0.0157  |ddm|=0.0841  |maxRot[o]|=0.314
+macro iter   3 ( 21 JK    4 micro), CASSCF E = -154.855109901831  dE = -9.90614501e-03  S^2 = 2.0000000
+               |grad[o]|=0.031  |grad[c]|=0.00922  |ddm|= 0.04  |maxRot[o]|=0.314
+macro iter   4 ( 11 JK    4 micro), CASSCF E = -154.855650142163  dE = -5.40240332e-04  S^2 = 2.0000000
+               |grad[o]|=0.0106  |grad[c]|=0.000622  |ddm|=0.00406  |maxRot[o]|=0.0894
+macro iter   5 (  3 JK    1 micro), CASSCF E = -154.855650146959  dE = -4.79531082e-09  S^2 = 2.0000000
+               |grad[o]|=8.96e-05  |grad[c]|=1.14e-05  |ddm|=3.11e-05  |maxRot[o]|=9.58e-05
+1-step CASSCF converged in   5 macro ( 77 JK  17 micro) steps
+CASSCF canonicalization
+Density matrix diagonal elements [1.86098138 1.06247511 0.94185755 0.13468596]
+CASSCF energy = -154.855650146959
+CASCI E = -154.855650146959  E(CI) = -3.18608603042151  S^2 = 2.0000000
+
+Preparing AFQMC calculation
+Calculating Cholesky integrals
+Finished calculating Cholesky integrals
+
+Size of the correlation space:
+Number of electrons: (12, 10)
+Number of basis functions: 80
+Number of Cholesky vectors: 489
+
+Starting AFQMC / HCI (1 dets) calculation
+
+======================   ALLOCATED NODES   ======================
+	cn062: flags=0x11 slots=30 max_slots=0 slots_inuse=0 state=UP
+=================================================================
+**************************************************************
+Input file  :
+**************************************************************
+{
+    "system": {
+        "integrals": "FCIDUMP_chol",
+        "numAct": "80",
+        "numCore": "0"
+    },
+    "wavefunction": {
+        "left": "multislater",
+        "right": "uhf",
+        "determinants": "dets.bin",
+        "ndets": "1"
+    },
+    "sampling": {
+        "seed": "477771",
+        "phaseless": "true",
+        "dt": "0.005",
+        "nsteps": "50",
+        "nwalk": "5",
+        "stochasticIter": "1000",
+        "choleskyThreshold": "0.0",
+        "orthoSteps": "20",
+        "burnIter": "100"
+    },
+    "print": ""
+}
+
+   Iter        Mean energy          Stochastic error       Walltime
+     0      -1.548140441e+02              -                4.88e-01 
+   200      -1.553682504e+02        4.603267784e-03        2.70e+02 
+   300      -1.553650742e+02        2.784932071e-03        4.06e+02 
+   400      -1.553653937e+02        2.353483885e-03        5.42e+02 
+   500      -1.553652698e+02        1.925810002e-03        6.76e+02 
+   600      -1.553649956e+02        1.846199860e-03        8.10e+02 
+   700      -1.553640295e+02        1.695458753e-03        9.43e+02 
+   800      -1.553646586e+02        1.645027394e-03        1.08e+03 
+   900      -1.553649842e+02        1.663577858e-03        1.21e+03 
+
+Total calculation time:  1342.56275797 s
+
+Blocking analysis:
+Number of samples: 900
+Mean energy: -1.55365602e+02
+Block size    # of blocks        Mean                Error
+     1            900       -1.55365602e+02       8.866863e-04
+     2            450       -1.55365602e+02       1.118589e-03
+     5            180       -1.55365602e+02       1.418393e-03
+    10             90       -1.55365602e+02       1.576230e-03
+    20             45       -1.55365602e+02       1.705511e-03
+    50             18       -1.55365602e+02       1.862703e-03
+    70             12       -1.55366039e+02       2.192296e-03
+   100              9       -1.55365602e+02       1.216881e-03
+   200              4       -1.55365006e+02       1.515836e-03
+Stochastic error estimate: 0.0021923
+Finished AFQMC / HCI (1 dets) calculation
+
+AFQMC energy: -155.366 +/- 0.002
+
+Starting AFQMC / HCI (10 dets) calculation
+
+======================   ALLOCATED NODES   ======================
+	cn062: flags=0x11 slots=30 max_slots=0 slots_inuse=0 state=UP
+=================================================================
+**************************************************************
+Input file  :
+**************************************************************
+{
+    "system": {
+        "integrals": "FCIDUMP_chol",
+        "numAct": "80",
+        "numCore": "0"
+    },
+    "wavefunction": {
+        "left": "multislater",
+        "right": "uhf",
+        "determinants": "dets.bin",
+        "ndets": "10"
+    },
+    "sampling": {
+        "seed": "19028",
+        "phaseless": "true",
+        "dt": "0.005",
+        "nsteps": "50",
+        "nwalk": "5",
+        "stochasticIter": "1000",
+        "choleskyThreshold": "0.0",
+        "orthoSteps": "20",
+        "burnIter": "100"
+    },
+    "print": ""
+}
+
+   Iter        Mean energy          Stochastic error       Walltime
+     0      -1.548311083e+02              -                4.96e-01 
+   200      -1.553764654e+02        4.849609969e-03        2.63e+02 
+   300      -1.553709814e+02              -                3.94e+02 
+   400      -1.553680354e+02              -                5.26e+02 
+   500      -1.553683170e+02        3.481911026e-03        6.57e+02 
+   600      -1.553673700e+02              -                7.89e+02 
+   700      -1.553679451e+02        1.629800598e-03        9.20e+02 
+   800      -1.553685074e+02        1.459149013e-03        1.05e+03 
+   900      -1.553692564e+02        1.355241769e-03        1.18e+03 
+
+Total calculation time:  1315.02322197 s
+
+Blocking analysis:
+Number of samples: 900
+Mean energy: -1.55370075e+02
+Block size    # of blocks        Mean                Error
+     1            900       -1.55370075e+02       8.288812e-04
+     2            450       -1.55370075e+02       1.005532e-03
+     5            180       -1.55370075e+02       1.247615e-03
+    10             90       -1.55370075e+02       1.331750e-03
+    20             45       -1.55370075e+02       1.370563e-03
+    50             18       -1.55370075e+02       1.556542e-03
+    70             12       -1.55369596e+02       1.757767e-03
+   100              9       -1.55370075e+02       1.894584e-03
+   200              4       -1.55369205e+02       1.965289e-03
+Stochastic error estimate: 0.00137056
+Finished AFQMC / HCI (10 dets) calculation
+
+AFQMC energy: -155.370 +/- 0.001
+
+Starting AFQMC / HCI (100 dets) calculation
+
+======================   ALLOCATED NODES   ======================
+	cn062: flags=0x11 slots=30 max_slots=0 slots_inuse=0 state=UP
+=================================================================
+**************************************************************
+Input file  :
+**************************************************************
+{
+    "system": {
+        "integrals": "FCIDUMP_chol",
+        "numAct": "80",
+        "numCore": "0"
+    },
+    "wavefunction": {
+        "left": "multislater",
+        "right": "uhf",
+        "determinants": "dets.bin",
+        "ndets": "100"
+    },
+    "sampling": {
+        "seed": "727397",
+        "phaseless": "true",
+        "dt": "0.005",
+        "nsteps": "50",
+        "nwalk": "5",
+        "stochasticIter": "1000",
+        "choleskyThreshold": "0.0",
+        "orthoSteps": "20",
+        "burnIter": "100"
+    },
+    "print": ""
+}
+
+   Iter        Mean energy          Stochastic error       Walltime
+     0      -1.548488185e+02              -                4.79e-01 
+   200      -1.553654173e+02        3.389837563e-03        2.79e+02 
+   300      -1.553653008e+02        2.548524468e-03        4.18e+02 
+   400      -1.553695899e+02        5.801030251e-03        5.57e+02 
+   500      -1.553708424e+02        4.553345751e-03        6.96e+02 
+   600      -1.553718841e+02        3.474253371e-03        8.35e+02 
+   700      -1.553719294e+02        2.977940376e-03        9.73e+02 
+   800      -1.553700224e+02              -                1.11e+03 
+   900      -1.553706308e+02              -                1.25e+03 
+
+Total calculation time:  1387.89912915 s
+
+Blocking analysis:
+Number of samples: 900
+Mean energy: -1.55370156e+02
+Block size    # of blocks        Mean                Error
+     1            900       -1.55370156e+02       8.187659e-04
+     2            450       -1.55370156e+02       1.016821e-03
+     5            180       -1.55370156e+02       1.257285e-03
+    10             90       -1.55370156e+02       1.419062e-03
+    20             45       -1.55370156e+02       1.547585e-03
+    50             18       -1.55370156e+02       2.025264e-03
+    70             12       -1.55370502e+02       2.296498e-03
+   100              9       -1.55370156e+02       2.366461e-03
+   200              4       -1.55370627e+02       3.270766e-03
+Stochastic error estimate: 0.00236646
+Finished AFQMC / HCI (100 dets) calculation
+
+AFQMC energy: -155.370 +/- 0.002
+
+Starting AFQMC / HCI (1000 dets) calculation
+
+======================   ALLOCATED NODES   ======================
+	cn062: flags=0x11 slots=30 max_slots=0 slots_inuse=0 state=UP
+=================================================================
+**************************************************************
+Input file  :
+**************************************************************
+{
+    "system": {
+        "integrals": "FCIDUMP_chol",
+        "numAct": "80",
+        "numCore": "0"
+    },
+    "wavefunction": {
+        "left": "multislater",
+        "right": "uhf",
+        "determinants": "dets.bin",
+        "ndets": "1000"
+    },
+    "sampling": {
+        "seed": "450268",
+        "phaseless": "true",
+        "dt": "0.005",
+        "nsteps": "50",
+        "nwalk": "5",
+        "stochasticIter": "1000",
+        "choleskyThreshold": "0.0",
+        "orthoSteps": "20",
+        "burnIter": "100"
+    },
+    "print": ""
+}
+
+   Iter        Mean energy          Stochastic error       Walltime
+     0      -1.549095401e+02              -                6.17e-01 
+   200      -1.553653949e+02        3.319704852e-03        3.02e+02 
+   300      -1.553669418e+02        2.163565289e-03        4.53e+02 
+   400      -1.553668466e+02        1.715065786e-03        6.04e+02 
+   500      -1.553675536e+02        1.569215869e-03        7.55e+02 
+   600      -1.553670774e+02        1.347916773e-03        9.06e+02 
+   700      -1.553673392e+02        1.222108325e-03        1.06e+03 
+   800      -1.553684198e+02        1.158057867e-03        1.21e+03 
+   900      -1.553687523e+02        1.056010025e-03        1.36e+03 
+
+Total calculation time:  1510.774822 s
+
+Blocking analysis:
+Number of samples: 900
+Mean energy: -1.55369122e+02
+Block size    # of blocks        Mean                Error
+     1            900       -1.55369122e+02       6.127232e-04
+     2            450       -1.55369122e+02       7.457046e-04
+     5            180       -1.55369122e+02       9.240134e-04
+    10             90       -1.55369122e+02       1.000602e-03
+    20             45       -1.55369122e+02       9.452943e-04
+    50             18       -1.55369122e+02       1.044552e-03
+    70             12       -1.55368738e+02       1.143172e-03
+   100              9       -1.55369122e+02       1.105315e-03
+   200              4       -1.55368739e+02       1.605223e-03
+Stochastic error estimate: 0.0010006
+Finished AFQMC / HCI (1000 dets) calculation
+
+AFQMC energy: -155.369 +/- 0.001
+
+Starting AFQMC / HCI (10000 dets) calculation
+
+======================   ALLOCATED NODES   ======================
+	cn062: flags=0x11 slots=30 max_slots=0 slots_inuse=0 state=UP
+=================================================================
+**************************************************************
+Input file  :
+**************************************************************
+{
+    "system": {
+        "integrals": "FCIDUMP_chol",
+        "numAct": "80",
+        "numCore": "0"
+    },
+    "wavefunction": {
+        "left": "multislater",
+        "right": "uhf",
+        "determinants": "dets.bin",
+        "ndets": "10000"
+    },
+    "sampling": {
+        "seed": "491557",
+        "phaseless": "true",
+        "dt": "0.005",
+        "nsteps": "50",
+        "nwalk": "5",
+        "stochasticIter": "1000",
+        "choleskyThreshold": "0.0",
+        "orthoSteps": "20",
+        "burnIter": "100"
+    },
+    "print": ""
+}
+
+   Iter        Mean energy          Stochastic error       Walltime
+     0      -1.550652032e+02              -                1.25e+00 
+   200      -1.553653828e+02        1.965810478e-03        5.61e+02 
+   300      -1.553667790e+02        1.757504842e-03        8.40e+02 
+   400      -1.553687799e+02        1.368732923e-03        1.12e+03 
+   500      -1.553686761e+02        1.152347856e-03        1.40e+03 
+   600      -1.553685931e+02        9.391611115e-04        1.68e+03 
+   700      -1.553692040e+02        8.436695472e-04        1.96e+03 
+   800      -1.553686925e+02        8.386915681e-04        2.24e+03 
+   900      -1.553686483e+02        8.225100089e-04        2.51e+03 
+
+Total calculation time:  2797.80571198 s
+
+Blocking analysis:
+Number of samples: 900
+Mean energy: -1.55368534e+02
+Block size    # of blocks        Mean                Error
+     1            900       -1.55368534e+02       4.379782e-04
+     2            450       -1.55368534e+02       5.330420e-04
+     5            180       -1.55368534e+02       6.657483e-04
+    10             90       -1.55368534e+02       7.142671e-04
+    20             45       -1.55368534e+02       7.481603e-04
+    50             18       -1.55368534e+02       7.100201e-04
+    70             12       -1.55368700e+02       7.448585e-04
+   100              9       -1.55368534e+02       8.324919e-04
+   200              4       -1.55368645e+02       1.119267e-03
+Stochastic error estimate: 0.00074816
+Finished AFQMC / HCI (10000 dets) calculation
+
+AFQMC energy: -155.3685 +/- 0.0007
+
+Starting AFQMC / HCI (100000 dets) calculation
+
+======================   ALLOCATED NODES   ======================
+	cn062: flags=0x11 slots=30 max_slots=0 slots_inuse=0 state=UP
+=================================================================
+**************************************************************
+Input file  :
+**************************************************************
+{
+    "system": {
+        "integrals": "FCIDUMP_chol",
+        "numAct": "80",
+        "numCore": "0"
+    },
+    "wavefunction": {
+        "left": "multislater",
+        "right": "uhf",
+        "determinants": "dets.bin",
+        "ndets": "100000"
+    },
+    "sampling": {
+        "seed": "665293",
+        "phaseless": "true",
+        "dt": "0.005",
+        "nsteps": "50",
+        "nwalk": "5",
+        "stochasticIter": "1000",
+        "choleskyThreshold": "0.0",
+        "orthoSteps": "20",
+        "burnIter": "100"
+    },
+    "print": ""
+}
+
+   Iter        Mean energy          Stochastic error       Walltime
+     0      -1.552601972e+02              -                4.64e+01 
+   200      -1.553662098e+02        1.544137413e-03        9.10e+03 

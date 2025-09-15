@@ -1,0 +1,1 @@
+Run `python afqmc_hci_gs.py` and `python afqmc_hci_os_singlet.py` to perform AFQMC calculations for the ground state and the singlet excited state, respectively. These use the Dice code to generate HCI trials, so you need to provide the path for the Dice executable (`dice_binary`) and scratch directory (`mc.fcisolver.scratchDirectory`) in the scripts.

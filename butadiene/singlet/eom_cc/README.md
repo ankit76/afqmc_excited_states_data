@@ -1,0 +1,1 @@
+First run `python eom_ccsd.py` to generate integrals and trial state data using PySCF. Then run `python afqmc_cisd.py` and `python afqmc_eom_cisd.py` to perform AFQMC calculations for the ground state and the singlet excited state, respectively.

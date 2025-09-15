@@ -1,0 +1,1 @@
+Run `python afqmc_hci.py` to perform AFQMC calculations for the triplet state of butadiene using HCI trials. These use the Dice code to generate HCI trials, so you need to provide the path for the Dice executable (`dice_binary`) and scratch directory (`mc.fcisolver.scratchDirectory`) in the script.

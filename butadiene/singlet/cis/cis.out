@@ -1,0 +1,508 @@
+#INFO: **** input file is /projects/bcdd/amahajan1/ad_afqmc/runs/es/quest3/butadiene/631g/cis/mf.py ****
+import numpy as np
+from pyscf import gto, scf, cc, tools, tdscf
+from ad_afqmc import config
+import json
+
+config.setup_jax()
+from ad_afqmc import pyscf_interface, wavefunctions
+import pickle
+
+mol = gto.M(atom="geom.xyz", verbose=4, basis="6-31+g(d)", max_memory=10000, symmetry=1)
+norb_frozen = 4
+
+mf = scf.RHF(mol)
+mf.chkfile = "mf.chk"
+mf.level_shift = 0.4
+mf.kernel()
+mo1 = mf.stability()[0]
+mf = mf.newton().run(mo1, mf.mo_occ)
+mo1 = mf.stability()[0]
+mf = mf.newton().run(mo1, mf.mo_occ)
+mf.stability()
+mf.analyze()
+tools.molden.from_mo(mol, "mf.molden", mf.mo_coeff)
+
+pyscf_interface.prep_afqmc(mf, norb_frozen=norb_frozen)
+
+n_states = 5
+mytd = tdscf.TDA(mf)
+mytd.verbose = 5
+mytd.max_cycle = 500
+# mytd.frozen = norb_frozen
+mytd.nstates = n_states
+eCIS, cCIS = mytd.kernel()
+print(f"TDHF excitation energies: {eCIS}")
+states = {}
+for n in range(n_states):
+    ci1 = cCIS[n][0][norb_frozen:, :]
+    ci1 = np.array(ci1)
+    wave_data = {"ci1": ci1}
+    norb = mol.nao - norb_frozen
+    rdm1 = np.zeros((norb, norb))
+    nelec = (mol.nelec[0] - norb_frozen, mol.nelec[1] - norb_frozen)
+    nocc = nelec[0]
+    i, a = np.unravel_index(np.argmax(np.abs(ci1)), ci1.shape)
+    a = a + nocc
+    print(f"{n} state: i: {i}, a: {a}, ci1_max: {np.max(np.abs(ci1))}")
+    rdm1[: nelec[0], : nelec[0]] = np.eye(nelec[0])
+    rdm1[i, i] = 0.5
+    rdm1[a, a] = 0.5
+    rdm1[i, a] = 0.5
+    rdm1[a, i] = 0.5
+    wave_data["rdm1"] = np.array([rdm1, rdm1])
+    trial = wavefunctions.cis(norb, nelec)
+    with open(f"trial.{n}.pkl", "wb") as f:
+        pickle.dump([trial, wave_data], f)
+    with open(f"wave_data.{n}.pkl", "wb") as f:
+        pickle.dump([norb, nelec, wave_data], f)
+
+# data = {"excited_states": states, "hf": mf.e_tot, "ccsd": mycc.e_tot, "ccsdpt": mycc.e_tot + et}
+# with open("data.json", "w") as f:
+#     json.dump(data, f, indent=4)
+
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='cn095.delta.ncsa.illinois.edu', release='4.18.0-477.95.1.el8_8.x86_64', version='#1 SMP Fri Apr 11 09:50:48 EDT 2025', machine='x86_64')  Threads 20
+Python 3.12.2 | packaged by conda-forge | (main, Feb 16 2024, 20:50:58) [GCC 12.3.0]
+numpy 2.3.1  scipy 1.16.0  h5py 3.11.0
+Date: Fri Aug  1 16:53:06 2025
+PySCF version 2.6.2
+PySCF path  /projects/bcdd/amahajan1/miniconda/lib/python3.12/site-packages/pyscf
+
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 10
+[INPUT] num. electrons = 30
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry 1 subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 C      0.606734710000   0.000000000000   0.399363800000 AA    1.146562432167   0.000000000000   0.754688206066 Bohr   0.0
+[INPUT]  2 C     -0.606734710000   0.000000000000  -0.399363800000 AA   -1.146562432167   0.000000000000  -0.754688206066 Bohr   0.0
+[INPUT]  3 C      1.842238630000   0.000000000000  -0.118973880000 AA    3.481326466794   0.000000000000  -0.224828049177 Bohr   0.0
+[INPUT]  4 C     -1.842238630000   0.000000000000   0.118973880000 AA   -3.481326466794   0.000000000000   0.224828049177 Bohr   0.0
+[INPUT]  5 H      0.480339330000   0.000000000000   1.475790180000 AA    0.907709780557   0.000000000000   2.788839257523 Bohr   0.0
+[INPUT]  6 H     -0.480339330000   0.000000000000  -1.475790180000 AA   -0.907709780557   0.000000000000  -2.788839257523 Bohr   0.0
+[INPUT]  7 H      1.997780570000   0.000000000000  -1.190095580000 AA    3.775258134277   0.000000000000  -2.248954708255 Bohr   0.0
+[INPUT]  8 H     -1.997780570000   0.000000000000   1.190095580000 AA   -3.775258134277   0.000000000000   2.248954708255 Bohr   0.0
+[INPUT]  9 H      2.718197940000   0.000000000000   0.512571050000 AA    5.136649658957   0.000000000000   0.968618903881 Bohr   0.0
+[INPUT] 10 H     -2.718197940000   0.000000000000  -0.512571050000 AA   -5.136649658957   0.000000000000  -0.968618903881 Bohr   0.0
+
+nuclear repulsion = 103.887810174469
+point group symmetry = C2h
+symmetry origin: [0. 0. 0.]
+symmetry axis x: [0.00466538 0.         0.99998912]
+symmetry axis y: [ 0.99998912  0.         -0.00466538]
+symmetry axis z: [0. 1. 0.]
+num. orbitals of irrep Ag = 32
+num. orbitals of irrep Bg = 10
+num. orbitals of irrep Au = 10
+num. orbitals of irrep Bu = 32
+number of shells = 44
+number of NR pGTOs = 148
+number of NR cGTOs = 84
+basis = 6-31+g(d)
+ecp = {}
+CPU time:         5.46
+
+
+******** <class 'pyscf.scf.hf_symm.SymAdaptedRHF'> ********
+method = SymAdaptedRHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.4
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_memory 10000 MB (current use 122 MB)
+Freeze 0 electrons in irreps []
+    30 free electrons in irreps Ag Bg Au Bu
+Set gradient conv threshold to 3.16228e-05
+Initial guess from minao.
+init E= -155.586895478821
+HOMO (Bg) = 0.0233153816803991  LUMO (Au) = 0.30759216210997
+cycle= 1 E= -154.853484350284  delta_E= 0.733  |g|= 0.428  |ddm|= 2.99
+HOMO (Bg) = -0.360791159909031  LUMO (Au) = 0.457017117074839
+cycle= 2 E= -154.91334562319  delta_E= -0.0599  |g|= 0.15  |ddm|= 0.527
+HOMO (Bg) = -0.314155641111217  LUMO (Ag) = 0.483066130965657
+cycle= 3 E= -154.922826023763  delta_E= -0.00948  |g|= 0.0569  |ddm|= 0.521
+HOMO (Bg) = -0.322652783054808  LUMO (Ag) = 0.482729314591579
+cycle= 4 E= -154.92455676327  delta_E= -0.00173  |g|= 0.0215  |ddm|= 0.224
+HOMO (Bg) = -0.32233911676178  LUMO (Ag) = 0.482570246166778
+cycle= 5 E= -154.924902690921  delta_E= -0.000346  |g|= 0.00973  |ddm|= 0.115
+HOMO (Bg) = -0.321541738342716  LUMO (Ag) = 0.482558115318791
+cycle= 6 E= -154.924985256088  delta_E= -8.26e-05  |g|= 0.00447  |ddm|= 0.0481
+HOMO (Bg) = -0.321655779008456  LUMO (Ag) = 0.482516241482923
+cycle= 7 E= -154.925006067258  delta_E= -2.08e-05  |g|= 0.00202  |ddm|= 0.0202
+HOMO (Bg) = -0.321737560743105  LUMO (Ag) = 0.482492530631361
+cycle= 8 E= -154.925010602454  delta_E= -4.54e-06  |g|= 0.000893  |ddm|= 0.0094
+HOMO (Bg) = -0.321784616889551  LUMO (Ag) = 0.482488096345501
+cycle= 9 E= -154.925011496395  delta_E= -8.94e-07  |g|= 0.000397  |ddm|= 0.00398
+HOMO (Bg) = -0.321797992538965  LUMO (Ag) = 0.482487501240854
+cycle= 10 E= -154.925011671646  delta_E= -1.75e-07  |g|= 0.000176  |ddm|= 0.00175
+HOMO (Bg) = -0.321799485075997  LUMO (Ag) = 0.482487393106196
+cycle= 11 E= -154.925011706074  delta_E= -3.44e-08  |g|= 7.9e-05  |ddm|= 0.000799
+HOMO (Bg) = -0.321801006152567  LUMO (Ag) = 0.482487116165349
+cycle= 12 E= -154.925011713079  delta_E= -7.01e-09  |g|= 3.59e-05  |ddm|= 0.000372
+HOMO (Bg) = -0.32180047950874  LUMO (Ag) = 0.482487068062266
+cycle= 13 E= -154.925011714511  delta_E= -1.43e-09  |g|= 1.62e-05  |ddm|= 0.000175
+HOMO (Bg) = -0.3218007380071  LUMO (Ag) = 0.482487034165002
+cycle= 14 E= -154.925011714804  delta_E= -2.93e-10  |g|= 7.44e-06  |ddm|= 8.21e-05
+HOMO (Bg) = -0.321799906640688  LUMO (Ag) = 0.0824871805352854
+Extra cycle  E= -154.925011714872  delta_E= -6.82e-11  |g|= 2.99e-06  |ddm|= 5.42e-05
+converged SCF energy = -154.925011714872
+<class 'pyscf.scf.hf_symm.SymAdaptedRHF'> wavefunction is stable in the internal stability analysis
+Freeze 0 electrons in irreps []
+    30 free electrons in irreps Ag Bg Au Bu
+
+
+
+
+******** <class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedRHF'> ********
+method = SecondOrderSymAdaptedRHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.4
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_memory 10000 MB (current use 209 MB)
+******** <class 'pyscf.scf.hf_symm.SymAdaptedRHF'> Newton solver flags ********
+SCF tol = 1e-09
+conv_tol_grad = None
+max. SCF cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_cycle_inner = 12
+max_stepsize = 0.05
+ah_start_tol = 1e+09
+ah_level_shift = 0
+ah_conv_tol = 1e-12
+ah_lindep = 1e-14
+ah_start_cycle = 1
+ah_max_cycle = 40
+ah_grad_trust_region = 2.5
+kf_interval = 4
+kf_trust_region = 5
+canonicalization = True
+max_memory 10000 MB (current use 209 MB)
+Set conv_tol_grad to 3.16228e-05
+HOMO (Bg) = -0.321800769946574  LUMO (Ag) = 0.082487074898003
+Initial guess E= -154.925011714872  |g|= 2.98544e-06
+macro= 0  E= -154.925011714875  delta_E= -3.06954e-12  |g|= 2.98544e-06  1 KF 2 JK
+Canonicalize SCF orbitals
+macro X = 1  E=-154.925011714875  |g|= 2.98544e-06  total 2 KF 4 JK
+converged SCF energy = -154.925011714875
+<class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedRHF'> wavefunction is stable in the internal stability analysis
+Freeze 0 electrons in irreps []
+    30 free electrons in irreps Ag Bg Au Bu
+
+
+
+
+******** <class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedRHF'> ********
+method = SecondOrderSymAdaptedRHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.4
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_memory 10000 MB (current use 210 MB)
+******** <class 'pyscf.scf.hf_symm.SymAdaptedRHF'> Newton solver flags ********
+SCF tol = 1e-09
+conv_tol_grad = None
+max. SCF cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = mf.chk
+max_cycle_inner = 12
+max_stepsize = 0.05
+ah_start_tol = 1e+09
+ah_level_shift = 0
+ah_conv_tol = 1e-12
+ah_lindep = 1e-14
+ah_start_cycle = 1
+ah_max_cycle = 40
+ah_grad_trust_region = 2.5
+kf_interval = 4
+kf_trust_region = 5
+canonicalization = True
+max_memory 10000 MB (current use 210 MB)
+Set conv_tol_grad to 3.16228e-05
+HOMO (Bg) = -0.321800408178873  LUMO (Ag) = 0.0824870749133707
+Initial guess E= -154.925011714875  |g|= 3.81622e-06
+macro= 0  E= -154.925011714876  delta_E= -4.54747e-13  |g|= 3.81622e-06  1 KF 2 JK
+Canonicalize SCF orbitals
+macro X = 1  E=-154.925011714876  |g|= 3.81622e-06  total 2 KF 4 JK
+converged SCF energy = -154.925011714876
+<class 'pyscf.soscf.newton_ah.SecondOrderSymAdaptedRHF'> wavefunction is stable in the internal stability analysis
+**** SCF Summaries ****
+Total Energy =                        -154.925011714875865
+Nuclear Repulsion Energy =             103.887810174469081
+One-electron Energy =                 -413.020588390909040
+Two-electron Energy =                  154.207766501564123
+Wave-function symmetry = Ag
+occupancy for each irrep:     Ag   Bg   Au   Bu
+                               7    1    1    6
+**** MO energy ****
+MO #1 (Ag #1), energy= -11.2438728327236 occ= 2
+MO #2 (Bu #1), energy= -11.2430549702332 occ= 2
+MO #3 (Ag #2), energy= -11.2331887641499 occ= 2
+MO #4 (Bu #2), energy= -11.2331870579378 occ= 2
+MO #5 (Ag #3), energy= -1.09588428099231 occ= 2
+MO #6 (Bu #3), energy= -1.00317435145768 occ= 2
+MO #7 (Ag #4), energy= -0.830912546746669 occ= 2
+MO #8 (Bu #4), energy= -0.758591713360195 occ= 2
+MO #9 (Bu #5), energy= -0.647396919853316 occ= 2
+MO #10 (Ag #5), energy= -0.63914297591356 occ= 2
+MO #11 (Ag #6), energy= -0.560008662919209 occ= 2
+MO #12 (Bu #6), energy= -0.548848597989485 occ= 2
+MO #13 (Ag #7), energy= -0.499201810320319 occ= 2
+MO #14 (Au #1), energy= -0.444261758344054 occ= 2
+MO #15 (Bg #1), energy= -0.321800450949067 occ= 2
+MO #16 (Ag #8), energy= 0.0824870731183027 occ= 0
+MO #17 (Bu #7), energy= 0.0834541321890792 occ= 0
+MO #18 (Au #2), energy= 0.0882492508174792 occ= 0
+MO #19 (Bu #8), energy= 0.0992972562049664 occ= 0
+MO #20 (Ag #9), energy= 0.112816807705218 occ= 0
+MO #21 (Bg #2), energy= 0.120544460403347 occ= 0
+MO #22 (Ag #10), energy= 0.124990441675556 occ= 0
+MO #23 (Au #3), energy= 0.143705889628093 occ= 0
+MO #24 (Bu #9), energy= 0.150328297325815 occ= 0
+MO #25 (Bg #3), energy= 0.166306092293182 occ= 0
+MO #26 (Bu #10), energy= 0.172918629776503 occ= 0
+MO #27 (Ag #11), energy= 0.180234827778302 occ= 0
+MO #28 (Au #4), energy= 0.222184591495915 occ= 0
+MO #29 (Bu #11), energy= 0.227437867729581 occ= 0
+MO #30 (Ag #12), energy= 0.227544204132853 occ= 0
+MO #31 (Ag #13), energy= 0.265446532232331 occ= 0
+MO #32 (Bu #12), energy= 0.297141074734046 occ= 0
+MO #33 (Bg #4), energy= 0.298467626927583 occ= 0
+MO #34 (Bu #13), energy= 0.348030964730058 occ= 0
+MO #35 (Ag #14), energy= 0.362546594405139 occ= 0
+MO #36 (Bu #14), energy= 0.369709703618456 occ= 0
+MO #37 (Ag #15), energy= 0.396413977932286 occ= 0
+MO #38 (Bu #15), energy= 0.428416505581332 occ= 0
+MO #39 (Ag #16), energy= 0.465593914235506 occ= 0
+MO #40 (Ag #17), energy= 0.54279813084508 occ= 0
+MO #41 (Bu #16), energy= 0.567631193032059 occ= 0
+MO #42 (Bu #17), energy= 0.603849693447951 occ= 0
+MO #43 (Bu #18), energy= 0.792528127870703 occ= 0
+MO #44 (Ag #18), energy= 0.829273696626831 occ= 0
+MO #45 (Au #5), energy= 0.895332554289028 occ= 0
+MO #46 (Bg #5), energy= 0.929856082702264 occ= 0
+MO #47 (Bu #19), energy= 0.956494223090635 occ= 0
+MO #48 (Bg #6), energy= 0.983526888089973 occ= 0
+MO #49 (Au #6), energy= 1.00240193315352 occ= 0
+MO #50 (Ag #19), energy= 1.02748800076654 occ= 0
+MO #51 (Bu #20), energy= 1.04952590322346 occ= 0
+MO #52 (Ag #20), energy= 1.05479817464172 occ= 0
+MO #53 (Bu #21), energy= 1.19441822358376 occ= 0
+MO #54 (Ag #21), energy= 1.19715213058781 occ= 0
+MO #55 (Ag #22), energy= 1.22929203387902 occ= 0
+MO #56 (Bu #22), energy= 1.23613790998005 occ= 0
+MO #57 (Bu #23), energy= 1.26818591981 occ= 0
+MO #58 (Ag #23), energy= 1.2947780244964 occ= 0
+MO #59 (Bu #24), energy= 1.31592770404763 occ= 0
+MO #60 (Ag #24), energy= 1.34374818583583 occ= 0
+MO #61 (Ag #25), energy= 1.38571131738499 occ= 0
+MO #62 (Bu #25), energy= 1.42719481340377 occ= 0
+MO #63 (Ag #26), energy= 1.59390188515534 occ= 0
+MO #64 (Au #7), energy= 1.60424203303315 occ= 0
+MO #65 (Bu #26), energy= 1.63610885601967 occ= 0
+MO #66 (Bg #7), energy= 1.69595316826825 occ= 0
+MO #67 (Au #8), energy= 1.81240679203414 occ= 0
+MO #68 (Bg #8), energy= 1.93566805337909 occ= 0
+MO #69 (Au #9), energy= 2.05446540006323 occ= 0
+MO #70 (Ag #27), energy= 2.13276531962001 occ= 0
+MO #71 (Ag #28), energy= 2.22999736330532 occ= 0
+MO #72 (Bu #27), energy= 2.30137133790651 occ= 0
+MO #73 (Bu #28), energy= 2.40703798431365 occ= 0
+MO #74 (Bg #9), energy= 2.42115424675529 occ= 0
+MO #75 (Bu #29), energy= 2.48213757636615 occ= 0
+MO #76 (Ag #29), energy= 2.52027393229897 occ= 0
+MO #77 (Ag #30), energy= 2.66504754497489 occ= 0
+MO #78 (Au #10), energy= 2.73749575649212 occ= 0
+MO #79 (Bu #30), energy= 2.7632579425093 occ= 0
+MO #80 (Bg #10), energy= 2.80767480720579 occ= 0
+MO #81 (Ag #31), energy= 2.96030966837873 occ= 0
+MO #82 (Bu #31), energy= 3.10701968232865 occ= 0
+MO #83 (Bu #32), energy= 3.29298849744632 occ= 0
+MO #84 (Ag #32), energy= 3.37595529485829 occ= 0
+ ** Mulliken pop on meta-lowdin orthogonal AOs  **
+ ** Mulliken pop  **
+pop of  0 C 1s            1.99998
+pop of  0 C 2s            0.97107
+pop of  0 C 3s            0.00541
+pop of  0 C 4s            0.00062
+pop of  0 C 2px           1.03264
+pop of  0 C 2py           0.96855
+pop of  0 C 2pz           1.07243
+pop of  0 C 3px           0.00727
+pop of  0 C 3py           0.00475
+pop of  0 C 3pz           0.00490
+pop of  0 C 4px           0.00143
+pop of  0 C 4py           0.00009
+pop of  0 C 4pz           0.00081
+pop of  0 C 3dxy          0.00144
+pop of  0 C 3dyz          0.00039
+pop of  0 C 3dz^2         0.00267
+pop of  0 C 3dxz          0.00254
+pop of  0 C 3dx2-y2       0.00197
+pop of  1 C 1s            1.99998
+pop of  1 C 2s            0.97107
+pop of  1 C 3s            0.00541
+pop of  1 C 4s            0.00062
+pop of  1 C 2px           1.03264
+pop of  1 C 2py           0.96855
+pop of  1 C 2pz           1.07243
+pop of  1 C 3px           0.00727
+pop of  1 C 3py           0.00475
+pop of  1 C 3pz           0.00490
+pop of  1 C 4px           0.00143
+pop of  1 C 4py           0.00009
+pop of  1 C 4pz           0.00081
+pop of  1 C 3dxy          0.00144
+pop of  1 C 3dyz          0.00039
+pop of  1 C 3dz^2         0.00267
+pop of  1 C 3dxz          0.00254
+pop of  1 C 3dx2-y2       0.00197
+pop of  2 C 1s            1.99998
+pop of  2 C 2s            1.00760
+pop of  2 C 3s            0.00462
+pop of  2 C 4s            0.00050
+pop of  2 C 2px           1.07623
+pop of  2 C 2py           1.01179
+pop of  2 C 2pz           1.09407
+pop of  2 C 3px           0.00665
+pop of  2 C 3py           0.01096
+pop of  2 C 3pz           0.00522
+pop of  2 C 4px           0.00109
+pop of  2 C 4py           0.00060
+pop of  2 C 4pz           0.00047
+pop of  2 C 3dxy          0.00120
+pop of  2 C 3dyz          0.00023
+pop of  2 C 3dz^2         0.00295
+pop of  2 C 3dxz          0.00284
+pop of  2 C 3dx2-y2       0.00229
+pop of  3 C 1s            1.99998
+pop of  3 C 2s            1.00760
+pop of  3 C 3s            0.00462
+pop of  3 C 4s            0.00050
+pop of  3 C 2px           1.07623
+pop of  3 C 2py           1.01179
+pop of  3 C 2pz           1.09407
+pop of  3 C 3px           0.00665
+pop of  3 C 3py           0.01096
+pop of  3 C 3pz           0.00522
+pop of  3 C 4px           0.00109
+pop of  3 C 4py           0.00060
+pop of  3 C 4pz           0.00047
+pop of  3 C 3dxy          0.00120
+pop of  3 C 3dyz          0.00023
+pop of  3 C 3dz^2         0.00295
+pop of  3 C 3dxz          0.00284
+pop of  3 C 3dx2-y2       0.00229
+pop of  4 H 1s            0.89217
+pop of  4 H 2s            0.00888
+pop of  5 H 1s            0.89217
+pop of  5 H 2s            0.00888
+pop of  6 H 1s            0.89084
+pop of  6 H 2s            0.00862
+pop of  7 H 1s            0.89084
+pop of  7 H 2s            0.00862
+pop of  8 H 1s            0.88205
+pop of  8 H 2s            0.00918
+pop of  9 H 1s            0.88205
+pop of  9 H 2s            0.00918
+ ** Mulliken atomic charges  **
+charge of    0C =     -0.07897
+charge of    1C =     -0.07897
+charge of    2C =     -0.22930
+charge of    3C =     -0.22930
+charge of    4H =      0.09895
+charge of    5H =      0.09895
+charge of    6H =      0.10054
+charge of    7H =      0.10054
+charge of    8H =      0.10878
+charge of    9H =      0.10878
+Dipole moment(X, Y, Z, Debye): -0.00000, -0.00000,  0.00000
+#
+# Preparing AFQMC calculation
+# Calculating Cholesky integrals
+# Finished calculating Cholesky integrals
+#
+# Size of the correlation space:
+# Number of electrons: (11, 11)
+# Number of basis functions: 80
+# Number of Cholesky vectors: 489
+#
+
+
+******** <class 'pyscf.tdscf.rhf.TDA'> for <class 'pyscf.scf.hf_symm.SymAdaptedRHF'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-09
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_space = 50
+eigh max_cycle = 500
+chkfile = mf.chk
+max_memory 10000 MB (current use 206 MB)
+
+
+davidson 0 5  |r|= 0.128  e= [0.25645024 0.25747994 0.27061097 0.27722688 0.30126433]  max|de|= 0.301  lindep=    1
+davidson 1 10  |r|= 0.0383  e= [0.23617681 0.245213   0.25707389 0.26281544 0.29010104]  max|de|= -0.0203  lindep= 0.973
+davidson 2 15  |r|= 0.0134  e= [0.23196364 0.24447411 0.25630829 0.26121032 0.28942167]  max|de|= -0.00421  lindep= 0.911
+davidson 3 20  |r|= 0.00556  e= [0.23161356 0.24438402 0.25620888 0.26081623 0.28921343]  max|de|= -0.000394  lindep= 0.892
+davidson 4 25  |r|= 0.00538  e= [0.23155564 0.2443716  0.25620057 0.260781   0.2891287 ]  max|de|= -8.47e-05  lindep= 0.772
+davidson 5 30  |r|= 0.00775  e= [0.23154559 0.24437113 0.25619835 0.26077855 0.28900516]  max|de|= -0.000124  lindep= 0.829
+davidson 6 35  |r|= 0.00414  e= [0.23154503 0.24437111 0.25619804 0.26077831 0.28892229]  max|de|= -8.29e-05  lindep= 0.885
+davidson 7 40  |r|= 0.00188  e= [0.231545   0.24437111 0.256198   0.26077829 0.28891081]  max|de|= -1.15e-05  lindep= 0.803
+root 1 converged  |r|= 5.74e-06  e= 0.2443711064195198  max|de|= -2.23e-10
+davidson 8 45  |r|= 0.00154  e= [0.23154499 0.24437111 0.256198   0.26077829 0.28890599]  max|de|= -4.83e-06  lindep= 0.777
+root 0 converged  |r|= 2.41e-06  e= 0.23154499477329726  max|de|= -7.93e-11
+root 2 converged  |r|= 1.19e-05  e= 0.25619800065408743  max|de|= -6.28e-10
+davidson 9 49  |r|= 0.000412  e= [0.23154499 0.24437111 0.256198   0.26077828 0.2889049 ]  max|de|= -1.08e-06  lindep= 0.756
+root 3 converged  |r|= 3.33e-06  e= 0.2607782838912454  max|de|= -7.15e-11
+davidson 10 51  |r|= 0.000165  e= [0.23154499 0.24437111 0.256198   0.26077828 0.28890479]  max|de|= -1.11e-07  lindep= 0.769
+davidson 11 52  |r|= 4.31e-05  e= [0.23154499 0.24437111 0.256198   0.26077828 0.28890478]  max|de|= -1.21e-08  lindep= 0.763
+davidson 12 53  |r|= 1.94e-05  e= [0.23154499 0.24437111 0.256198   0.26077828 0.28890478]  max|de|= -1.5e-09  lindep= 0.734
+root 4 converged  |r|= 4.24e-06  e= 0.28890477856072094  max|de|= -2.72e-10
+converged 13 54  |r|= 6.92e-06  e= [0.23154499 0.24437111 0.256198   0.26077828 0.28890478]  max|de|= -2.72e-10
+    CPU time for TDA      7.55 sec, wall time      0.40 sec
+Excited State energies (eV)
+[6.30066023 6.64967651 6.97150269 7.09613855 7.86149945]
+TDHF excitation energies: [0.23154499 0.24437111 0.256198   0.26077828 0.28890478]
+0 state: i: 10, a: 13, ci1_max: 0.6755950555258395
+1 state: i: 10, a: 11, ci1_max: 0.6468220591986038
+2 state: i: 10, a: 14, ci1_max: 0.6651032957342062
+3 state: i: 10, a: 12, ci1_max: 0.6403219131135726
+4 state: i: 10, a: 15, ci1_max: 0.6293730124064155

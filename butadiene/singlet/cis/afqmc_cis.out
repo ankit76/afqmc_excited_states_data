@@ -1,0 +1,97 @@
+2025-08-01 16:58:09.568058: W external/xla/xla/service/gpu/nvptx_compiler.cc:836] The NVIDIA driver's CUDA version is 12.4 which is older than the PTX compiler version (12.6.68). Because the driver is older than the PTX compiler version, XLA is disabling parallel compilation, which may slow down compilation. You should update your NVIDIA driver or use the NVIDIA-provided CUDA forward compatibility packages.
+# Hostname: gpua020.delta.ncsa.illinois.edu
+# System Type: Linux
+# Machine Type: x86_64
+# Processor: x86_64
+# Using GPU.
+# System: Linux
+# Node Name: gpua020.delta.ncsa.illinois.edu
+# Release: 4.18.0-477.95.1.el8_8.x86_64
+# Version: #1 SMP Fri Apr 11 09:50:48 EDT 2025
+# Machine: x86_64
+# Processor: x86_64
+# No trial specified in options.
+# Read trial of type cis from trial.pkl.
+# Read trial of type cis from trial.pkl.
+# norb: 80
+# nelec: (11, 11)
+#
+# dt: 0.005
+# n_eql: 3
+# n_ene_blocks: 1
+# n_sr_blocks: 5
+# n_blocks: 1000
+# n_walkers: 500
+# n_batch: 1
+# walker_type: restricted
+# memory_mode: high
+# vhs_mixed_precision: True
+# trial_mixed_precision: True
+# n_prop_steps: 50
+# n_ene_blocks_eql: 5
+# n_sr_blocks_eql: 10
+# seed: 431125
+# orbital_rotation: True
+# do_sr: True
+# symmetry: False
+# save_walkers: False
+# ene0: 0.0
+# free_projection: False
+# n_chunks: 1
+# orbE: 0
+# maxError: 0.001
+#
+# ad_afqmc version: Unknown
+# Git hash: 3962ef6625776a596bf05e1fe19bf0e62baab44c.
+# Git branch: fp_withSR.
+# Found uncommitted changes and/or untracked files.
+# Untracked : ad_afqmc/wavefunctions.0.py
+# Approximate memory available per node: 251.6199 GB.
+# Root processor name: gpua020.delta.ncsa.illinois.edu
+# Python interpreter: 3.11.9 (main, Apr 19 2024, 16:48:06) [GCC 11.2.0]
+# Using numpy v1.26.4 from: /projects/bcdd/amahajan1/miniconda/envs/gpu/lib/python3.11/site-packages/numpy.
+# - BLAS lib: openblas64
+# - BLAS version: 0.3.23.dev
+# - BLAS include directory: /usr/local/lib
+# Using scipy v1.14.1 from: /projects/bcdd/amahajan1/miniconda/envs/gpu/lib/python3.11/site-packages/scipy.
+# Using h5py v3.11.0 from: /projects/bcdd/amahajan1/miniconda/envs/gpu/lib/python3.11/site-packages/h5py.
+# Package mpi4py not found.
+# Package cupy not found.
+# Equilibration sweeps:
+#       Iter      Total block weight   Block energy         Walltime  
+#          0      5.000000000e+02      -1.546934381e+02     2.48e+00   
+#          1      5.086543274e+02      -1.552313385e+02     1.33e+01   
+#          2      5.072482300e+02      -1.552442322e+02     2.34e+01   
+#          3      5.054545593e+02      -1.552421112e+02     3.05e+01   
+#
+# Sampling sweeps:
+#  Iter        Mean energy          Stochastic error       Walltime
+     0      -1.552449951e+02                -              3.42e+01 
+   100      -1.552439611e+02        1.060332801e-03        1.26e+02 
+   200      -1.552437238e+02        8.497888407e-04        2.19e+02 
+   300      -1.552436995e+02        6.855963362e-04        3.10e+02 
+   400      -1.552439722e+02        5.865659278e-04        4.02e+02 
+   500      -1.552434137e+02        5.328671031e-04        4.94e+02 
+   600      -1.552435683e+02        4.661218702e-04        5.85e+02 
+   700      -1.552435567e+02        4.170907783e-04        6.77e+02 
+   800      -1.552436242e+02        4.166931563e-04        7.68e+02 
+   900      -1.552436218e+02        3.774497914e-04        8.60e+02 
+# Number of outliers in post: 0 
+#
+# Mean: -1.55243439e+02
+# Block size    # of blocks         Mean                Error
+      1             1000       -1.55243439e+02       3.052614e-04
+      2              500       -1.55243439e+02       3.403282e-04
+      5              200       -1.55243439e+02       3.575381e-04
+     10              100       -1.55243439e+02       3.525693e-04
+     20               50       -1.55243439e+02       3.877617e-04
+     50               20       -1.55243439e+02       3.618662e-04
+    100               10       -1.55243439e+02       3.619535e-04
+    200                5       -1.55243439e+02       3.315150e-04
+    300                3       -1.55243633e+02       1.315696e-04
+    400                2       -1.55243635e+02       4.351512e-04
+# Stocahstic error estimate: 3.575381e-04
+#
+AFQMC energy: -155.2434 +/- 0.0004
+
+AFQMC total walltime: 950.0936584472656

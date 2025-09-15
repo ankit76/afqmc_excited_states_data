@@ -1,0 +1,169 @@
+{
+    "energies": {
+        "pyridazine": {},
+        "methylenecyclopropene": {
+            "gs": {
+                "afqmc": -154.41627155228315,
+                "stoc_err": 0.00039078822602963494
+            },
+            "1_B_2_V_pi_to_pi_star": {
+                "afqmc": -154.2572580638095,
+                "stoc_err": 0.00043641018842709454
+            }
+        },
+        "tetrazine": {
+            "gs": {
+                "afqmc": -295.86756484639625,
+                "stoc_err": 0.0008235201552068263
+            },
+            "1_B_3u_V_n_to_pi_star": {
+                "afqmc": -295.772031,
+                "stoc_err": 0.001
+            }
+        },
+        "glyoxal": {
+            "gs": {
+                "afqmc": -227.50698494115815,
+                "stoc_err": 0.0005290207238262014
+            },
+            "1_A_u_V_n_to_pi_star": {
+                "afqmc": -227.39633919087305,
+                "stoc_err": 0.0003778261554381156
+            },
+            "1_B_g_V_n_to_pi_star": {
+                "afqmc": -227.34271351401543,
+                "stoc_err": 0.0003957172732678401
+            }
+        },
+        "imidazole": {},
+        "cyclopropenethione": {},
+        "diacetylene": {},
+        "benzene": {},
+        "triazine": {},
+        "pyrrole": {},
+        "cyanogen": {},
+        "acetone": {},
+        "cyclopentadiene": {},
+        "thiopropynal": {},
+        "butadiene": {
+            "gs": {
+                "afqmc": -155.70740489372668,
+                "stoc_err": 0.0003883605606252255
+            },
+            "1_B_u_V_pi_to_pi_star": {
+                "afqmc": -155.4772229,
+                "stoc_err": 0.000618
+            }
+        },
+        "cyclopropenone": {
+            "gs": {
+                "afqmc": -190.34176577478763,
+                "stoc_err": 0.0004103502246630528
+            },
+            "1_B_1_V_n_to_pi_star": {
+                "afqmc": -190.1792585,
+                "stoc_err": 0.000517
+            }
+        },
+        "pyrazine": {},
+        "propynal": {
+            "gs": {
+                "afqmc": -190.3524748106925,
+                "stoc_err": 0.00047201310087579206
+            },
+            "1_A_primeprime_V_n_to_pi_star": {
+                "afqmc": -190.20972099415852,
+                "stoc_err": 0.000482493964452277
+            }
+        },
+        "isobutene": {},
+        "pyridine": {},
+        "cyanoacetylene": {},
+        "thioacetone": {},
+        "furan": {},
+        "cyanoformaldehyde": {
+            "gs": {
+                "afqmc": -206.43531699293584,
+                "stoc_err": 0.000519704295033207
+            },
+            "1_A_primeprime_V_n_to_pi_star": {
+                "afqmc": -206.29268757977778,
+                "stoc_err": 0.00036811937010085044
+            }
+        },
+        "pyrimidine": {},
+        "acrolein": {},
+        "thiophene": {
+            "gs": {
+                "afqmc": -552.2789728226214,
+                "stoc_err": 0.00048796808404119824
+            },
+            "2_A_1_V_pi_to_pi_star": {
+                "afqmc": -552.064575,
+                "stoc_err": 0.000746
+            },
+            "1_B_2_V_pi_to_pi_star": {
+                "afqmc": -552.0592796,
+                "stoc_err": 0.0009803
+            }
+        }
+    },
+    "excitation_energies": {
+        "methylenecyclopropene": {
+            "1_B_2_V_pi_to_pi_star": {
+                "ene": 4.326977453178373,
+                "stoc_err": 0.015940607743397818
+            }
+        },
+        "tetrazine": {
+            "1_B_3u_V_n_to_pi_star": {
+                "ene": 2.599608393852488,
+                "stoc_err": 0.035250935105334225
+            }
+        },
+        "glyoxal": {
+            "1_A_u_V_n_to_pi_star": {
+                "ene": 3.0108242474850333,
+                "stoc_err": 0.01768981914895217
+            },
+            "1_B_g_V_n_to_pi_star": {
+                "ene": 4.470053253160295,
+                "stoc_err": 0.017977133622410515
+            }
+        },
+        "butadiene": {
+            "1_B_u_V_pi_to_pi_star": {
+                "ene": 6.263571138168507,
+                "stoc_err": 0.019861477394161494
+            }
+        },
+        "cyclopropenone": {
+            "1_B_1_V_n_to_pi_star": {
+                "ene": 4.422048222029075,
+                "stoc_err": 0.017961087895901888
+            }
+        },
+        "propynal": {
+            "1_A_primeprime_V_n_to_pi_star": {
+                "ene": 3.884529239795494,
+                "stoc_err": 0.01836711715316789
+            }
+        },
+        "cyanoformaldehyde": {
+            "1_A_primeprime_V_n_to_pi_star": {
+                "ene": 3.8811440514826248,
+                "stoc_err": 0.0173301375204334
+            }
+        },
+        "thiophene": {
+            "2_A_1_V_pi_to_pi_star": {
+                "ene": 5.834061961650713,
+                "stoc_err": 0.02425676224579266
+            },
+            "1_B_2_V_pi_to_pi_star": {
+                "ene": 5.978157136378336,
+                "stoc_err": 0.029797411513936514
+            }
+        }
+    }
+}
